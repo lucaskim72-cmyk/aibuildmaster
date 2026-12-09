@@ -1,0 +1,196 @@
+{
+ "fps": 25,
+ "nbody": 15,
+ "torso": 1,
+ "frames": 2422,
+ "clips": [
+  {
+   "name": "idle",
+   "start": 0,
+   "len": 150,
+   "modes": [
+    "idle"
+   ],
+   "end": [
+    0.0004,
+    -0.0,
+    -0.0034
+   ]
+  },
+  {
+   "name": "bow",
+   "start": 150,
+   "len": 140,
+   "modes": [
+    "prep",
+    "bow",
+    "idle"
+   ],
+   "end": [
+    0.004,
+    0.0002,
+    0.013
+   ]
+  },
+  {
+   "name": "dance_sway",
+   "start": 290,
+   "len": 280,
+   "bpm": 117.5,
+   "modes": [
+    "prep",
+    "dance",
+    "idle"
+   ],
+   "beat0": 0.84,
+   "end": [
+    -0.0013,
+    0.0009,
+    -0.0361
+   ]
+  },
+  {
+   "name": "dance_twist",
+   "start": 570,
+   "len": 280,
+   "bpm": 117.5,
+   "modes": [
+    "prep",
+    "dance",
+    "idle"
+   ],
+   "beat0": 0.88,
+   "end": [
+    0.0029,
+    0.0013,
+    -0.0908
+   ]
+  },
+  {
+   "name": "dance_medley",
+   "start": 850,
+   "len": 590,
+   "bpm": 117.5,
+   "modes": [
+    "prep",
+    "dance",
+    "idle"
+   ],
+   "beat0": 0.84,
+   "end": [
+    -0.0223,
+    0.0123,
+    0.1937
+   ]
+  },
+  {
+   "name": "come",
+   "start": 1440,
+   "len": 100,
+   "modes": [
+    "walk",
+    "idle"
+   ],
+   "end": [
+    0.3669,
+    0.0161,
+    -0.1153
+   ]
+  },
+  {
+   "name": "step_back",
+   "start": 1540,
+   "len": 105,
+   "modes": [
+    "walk",
+    "idle"
+   ],
+   "end": [
+    -0.4179,
+    -0.0495,
+    -0.068
+   ]
+  },
+  {
+   "name": "turn_left",
+   "start": 1645,
+   "len": 125,
+   "modes": [
+    "walk",
+    "idle"
+   ],
+   "end": [
+    -0.0053,
+    0.0062,
+    1.6006
+   ]
+  },
+  {
+   "name": "turn_right",
+   "start": 1770,
+   "len": 200,
+   "modes": [
+    "walk",
+    "idle"
+   ],
+   "end": [
+    0.0262,
+    -0.0172,
+    -1.5122
+   ]
+  },
+  {
+   "name": "turn_around",
+   "start": 1970,
+   "len": 175,
+   "modes": [
+    "walk",
+    "idle"
+   ],
+   "end": [
+    0.0071,
+    0.0079,
+    -3.0892
+   ]
+  },
+  {
+   "name": "lie_down",
+   "start": 2145,
+   "len": 112,
+   "modes": [
+    "idle"
+   ],
+   "end": [
+    0.1387,
+    -0.0175,
+    -0.6748
+   ]
+  },
+  {
+   "name": "lie_idle",
+   "start": 2257,
+   "len": 100,
+   "modes": [
+    "idle"
+   ],
+   "end": [
+    -0.0,
+    0.0,
+    -0.0028
+   ]
+  },
+  {
+   "name": "get_up",
+   "start": 2357,
+   "len": 65,
+   "modes": [
+    "idle"
+   ],
+   "end": [
+    0.0005,
+    0.0297,
+    0.0187
+   ]
+  }
+ ]
+}
