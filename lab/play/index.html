@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>토리랑 놀기 — 도토리 로봇 토리</title>
+<meta name="description" content="버튼을 누르면 도토리 로봇 토리가 인사하고, 춤추고, 걸어와요. 토리가 강화학습으로 배운 진짜 두뇌가 시뮬레이션에서 움직인 그대로예요.">
+<meta property="og:title" content="토리랑 놀기 — 버튼 누르면 토리가 움직여요">
+<meta property="og:description" content="인사 · 춤 · 걷기 · 쉬기. 강화학습으로 배운 도토리 로봇 토리를 브라우저에서 바로 움직여 보세요.">
+<meta property="og:image" content="https://lucaskim72-cmyk.github.io/aibuildmaster/assets/media/playlab.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<style>
+:root { --bg:#0B1120; --panel:rgba(15,23,42,.86); --line:rgba(148,163,184,.18); --line2:rgba(148,163,184,.34);
+  --ink:#F1F5F9; --dim:#94A3B8; --gold:#FACC15; --cyan:#22D3EE; --green:#4ADE80; --head:"Space Grotesk","Noto Sans KR",sans-serif; }
+* { box-sizing:border-box; }
+html,body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 "Noto Sans KR",system-ui,sans-serif; }
+button { font:inherit; color:inherit; }
+#stage { position:relative; height:62vh; min-height:360px; max-height:720px; }
+#stage canvas { display:block; outline:none; touch-action:none; }
+#stage::after { content:""; position:absolute; left:0; right:0; top:0; height:150px; pointer-events:none;
+  background:linear-gradient(180deg,rgba(11,17,32,.95),rgba(11,17,32,.4) 60%,transparent); }
+#top { position:absolute; left:16px; right:16px; top:12px; z-index:2; pointer-events:none; }
+#top a { pointer-events:auto; }
+.kicker { font:700 11px/1 var(--head); letter-spacing:.16em; color:var(--gold); }
+.kicker a { color:var(--gold); text-decoration:none; }
+h1 { margin:6px 0 2px; font:900 28px/1.1 var(--head); }
+h1 b { color:var(--gold); }
+#top p { margin:0; color:var(--dim); font-size:13px; max-width:560px; }
+#now { position:absolute; left:16px; bottom:14px; z-index:2; display:flex; gap:8px; flex-wrap:wrap; }
+.chip { padding:6px 12px; border-radius:999px; background:rgba(2,6,23,.72); border:1px solid var(--line2); font-size:13px; }
+.chip b { color:var(--gold); }
+.chip.brain { color:var(--cyan); border-color:rgba(34,211,238,.45); }
+#snd { position:absolute; right:14px; bottom:14px; z-index:2; cursor:pointer; }
+#loading { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--dim); z-index:1; }
+#pad { max-width:760px; margin:0 auto; padding:14px 14px 6px; }
+.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+@media (min-width:640px) { .grid { grid-template-columns:repeat(5,1fr); } }
+.btn { display:flex; flex-direction:column; align-items:center; gap:2px; padding:12px 6px; border-radius:16px; cursor:pointer;
+  background:var(--panel); border:1px solid var(--line2); transition:transform .08s, border-color .15s, background .15s; -webkit-tap-highlight-color:transparent; }
+.btn:active { transform:scale(.96); }
+.btn .e { font-size:26px; line-height:1.1; }
+.btn .t { font-weight:700; font-size:14px; }
+.btn .s { font-size:11px; color:var(--dim); }
+.btn.on { border-color:var(--gold); background:rgba(250,204,21,.12); }
+.btn.q { border-color:var(--cyan); }
+.btn:disabled { opacity:.35; cursor:default; }
+.note { color:var(--dim); font-size:13px; margin:14px 2px 0; }
+.note b { color:var(--ink); }
+.links { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 4px; }
+.links a { color:var(--ink); text-decoration:none; padding:9px 14px; border-radius:12px; border:1px solid var(--line2); background:var(--panel); font-size:14px; }
+.links a.gold { border-color:var(--gold); color:var(--gold); }
+section.more { max-width:760px; margin:0 auto; padding:6px 14px 40px; }
+h2 { font:800 19px/1.3 var(--head); margin:22px 0 8px; }
+.how { display:grid; gap:8px; }
+.how div { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 14px; font-size:14px; color:var(--dim); }
+.how b { color:var(--ink); }
+footer { text-align:center; color:#64748B; font-size:12px; padding:20px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="top">
+    <div class="kicker"><a href="../../">AI BUILD MASTER</a> · 토리 실험실</div>
+    <h1>토리랑 <b>놀기</b></h1>
+    <p>버튼을 누르면 토리가 움직여요. 손가락으로 끌면 빙글 돌려 볼 수 있어요.</p>
+  </div>
+  <div id="loading">토리 몸 불러오는 중…</div>
+  <div id="now"><span class="chip" id="nowTxt">지금: <b>대기</b></span><span class="chip brain" id="brainTxt">두뇌: 서 있기</span></div>
+  <button class="chip" id="snd">🔈 소리 켜기</button>
+</div>
+
+<div id="pad">
+  <div class="grid" id="grid"></div>
+  <p class="note">모든 움직임은 <b>토리가 강화학습으로 배운 진짜 두뇌(졸업 정책)</b>가 실험실 시뮬레이션에서 움직인 그대로를 기록해 다시 보여 주는 거예요. 꾸며 낸 애니메이션이 아니에요.</p>
+  <div class="links">
+    <a class="gold" href="../../tori.html">🌰 토리 이야기</a>
+    <a href="../nav/">🧪 길 찾기 실험실 (직접 학습시키기)</a>
+    <a href="https://www.youtube.com/@AIBuildMaster" target="_blank" rel="noopener">▶ 유튜브</a>
+  </div>
+</div>
+
+<section class="more">
+  <h2>토리는 어떻게 움직일까요?</h2>
+  <div class="how">
+    <div><b>① 연습</b> — 컴퓨터 속 세상에서 수천 마리 토리가 동시에 넘어지고 일어나며, 상을 많이 받는 움직임을 스스로 찾아요 (강화학습).</div>
+    <div><b>② 졸업</b> — 넘어지지 않고 잘하게 된 두뇌만 '졸업'해요. 인사 · 흔들기 · 트위스트 · 걷기 · 쉬기 · 일어나기가 각각 따로 배운 두뇌예요.</div>
+    <div><b>③ 이어 붙이기</b> — 버튼을 누르면 행동 층이 알맞은 두뇌로 바꿔 끼우고, 끝나면 다시 서 있기 두뇌로 돌아와요. 진짜 토리 몸에서도 같은 코드를 써요.</div>
+  </div>
+  <div class="newsbox" data-gift="figure" data-place="play"></div>
+</section>
+<footer>© AI Build Master · 토리는 AI Build Master가 직접 설계한 캐릭터예요.<br>음악: "Funky Chunk" Kevin MacLeod (incompetech.com) · CC BY 4.0</footer>
+
+<script>
+const ACTIONS = [
+  {k:'bow', e:'🙇', t:'인사', s:'꾸벅'},
+  {k:'dance_sway', e:'🎵', t:'살랑살랑', s:'흔들기 춤'},
+  {k:'dance_twist', e:'🕺', t:'트위스트', s:'비틀기 춤'},
+  {k:'dance_medley', e:'🎉', t:'춤 메들리', s:'돌면서 춤'},
+  {k:'come', e:'⬆️', t:'이리 와', s:'앞으로 걷기'},
+  {k:'step_back', e:'⬇️', t:'뒤로', s:'살짝 물러나기'},
+  {k:'turn_left', e:'↪️', t:'왼쪽', s:'90° 돌기'},
+  {k:'turn_right', e:'↩️', t:'오른쪽', s:'90° 돌기'},
+  {k:'turn_around', e:'🔄', t:'뒤돌기', s:'180° 돌기'},
+  {k:'rest', e:'😴', t:'쉬기', s:'엎드리기'},
+];
+const BRAIN = {idle:'서 있기', bow:'인사 (T03)', dance_sway:'흔들기 (T04)', dance_twist:'트위스트 (T06)', dance_medley:'흔들기 · 돌기 · 트위스트',
+  come:'걷기 (T01)', step_back:'걷기 (T01)', turn_left:'돌기 (T05)', turn_right:'돌기 (T05)', turn_around:'돌기 (T05)',
+  lie_down:'쉬기 (T07)', lie_idle:'쉬기 (T07)', get_up:'일어나기 (T02)'};
+const LABEL = {idle:'대기', lie_down:'엎드리는 중', lie_idle:'쉬는 중', get_up:'일어나는 중'};
+ACTIONS.forEach(a => LABEL[a.k] = a.t);
+
+// ---------------- 3D (실험실과 같은 화면 · MuJoCo 처럼 z 위쪽)
+let scene, camera, renderer, controls, bodies = [], floor, sun;
+const box = document.getElementById('stage');
+function init3D() {
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0x0a0f1d);
+  camera = new THREE.PerspectiveCamera(40, box.clientWidth / box.clientHeight, 0.01, 50);
+  camera.up.set(0, 0, 1);
+  { const asp = box.clientWidth / box.clientHeight, k = asp < 1 ? 1.2 / asp : 1.15;   // 세로 화면 = 더 멀리
+    camera.position.set(0.42 * k, -0.22 * k, 0.09 + 0.11 * k); }
+  renderer = new THREE.WebGLRenderer({antialias: true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(box.clientWidth, box.clientHeight);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  box.appendChild(renderer.domElement);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(0, 0, 0.09); controls.enableDamping = true; controls.enablePan = false;
+  controls.minDistance = 0.15; controls.maxDistance = 1.6; controls.maxPolarAngle = Math.PI * 0.49; controls.update();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 0.65));
+  camera.add(new THREE.PointLight(0xffffff, 0.35)); scene.add(camera);
+  sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, {left:-0.5, right:0.5, top:0.5, bottom:-0.5, near:0.1, far:5});
+  scene.add(sun, sun.target);
+  floor = new THREE.Group();
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({color: new THREE.Color(0x1e293b).convertSRGBToLinear(), roughness: .85}));
+  plane.receiveShadow = true;
+  const grid = new THREE.GridHelper(20, 200, new THREE.Color(0x475569).convertSRGBToLinear(), new THREE.Color(0x334155).convertSRGBToLinear());
+  grid.rotation.x = Math.PI / 2; grid.position.z = 0.0005;
+  floor.add(plane, grid); scene.add(floor);
+  addEventListener('resize', () => { camera.aspect = box.clientWidth / box.clientHeight; camera.updateProjectionMatrix(); renderer.setSize(box.clientWidth, box.clientHeight); });
+}
+function b64(s, T) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); }
+function mjQuat(q) { return new THREE.Quaternion(q[1], q[2], q[3], q[0]); }
+async function loadRobot() {
+  const g = await (await fetch('data/geom_web.json')).json();
+  for (let i = 1; i < g.bodies.length; i++) { const grp = new THREE.Group(); scene.add(grp); bodies[i] = grp; }
+  for (const it of g.geoms) {
+    const mat = new THREE.MeshStandardMaterial({color: new THREE.Color(it.rgba[0], it.rgba[1], it.rgba[2]).convertSRGBToLinear(), roughness: .55});
+    let geo, extra = null;
+    if (it.type === 7) {
+      geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(b64(it.v, Float32Array), 3));
+      geo.setIndex(new THREE.BufferAttribute(b64(it.f, Uint32Array), 1));
+      geo.computeVertexNormals();
+    } else if (it.type === 2) geo = new THREE.SphereGeometry(it.size[0], 20, 12);
+    else if (it.type === 6) geo = new THREE.BoxGeometry(2 * it.size[0], 2 * it.size[1], 2 * it.size[2]);
+    else {
+      geo = new THREE.CylinderGeometry(it.size[0], it.size[0], 2 * it.size[1], 20); geo.rotateX(Math.PI / 2);
+      if (it.type === 3) extra = [1, -1].map(s => { const sp = new THREE.Mesh(new THREE.SphereGeometry(it.size[0], 20, 12), mat); sp.position.z = s * it.size[1]; sp.castShadow = true; return sp; });
+    }
+    const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true; mesh.receiveShadow = true;
+    const holder = new THREE.Group(); holder.position.set(...it.pos); holder.quaternion.copy(mjQuat(it.quat));
+    holder.add(mesh); if (extra) extra.forEach(e => holder.add(e));
+    bodies[it.body].add(holder);
+  }
+}
+
+// ---------------- 기록 재생
+let META, DATA, NB, CL = {};
+async function loadClips() {
+  META = await (await fetch('data/clips.json')).json();
+  DATA = new Int16Array(await (await fetch('data/clips.bin')).arrayBuffer());
+  NB = META.nbody;
+  META.clips.forEach(c => { CL[c.name] = c; c.lead = leadOf(c); });
+}
+// 동작 앞의 가만히 있는 구간 (자세 가다듬기) → 몸이 3 mm 넘게 움직이기 직전부터 재생 (누르자마자 반응)
+function leadOf(c) {
+  if (['idle', 'lie_idle'].includes(c.name)) return 0;
+  const b0 = c.start * NB * 7;
+  for (let n = 1; n < c.len; n++) {
+    const b = (c.start + n) * NB * 7;
+    for (let i = 0; i < NB; i++) {
+      const k = i * 7;
+      if (Math.abs(DATA[b + k] - DATA[b0 + k]) + Math.abs(DATA[b + k + 1] - DATA[b0 + k + 1]) + Math.abs(DATA[b + k + 2] - DATA[b0 + k + 2]) > 30) return Math.max(0, n - 3);
+    }
+  }
+  return 0;
+}
+// 지금 클립의 바닥 기준 (토리가 돌아다닌 만큼 쌓임)
+const W = {x: 0, y: 0, yaw: 0};
+let cur = null, ct = 0, queue = null, lying = false;
+let fade = 0, from = null, fadeLen = 0.25;   // 바꿀 때 섞기 (이어질 때 0.25 초 · 끊고 바꿀 때 0.4 초)
+const FADE = 0.25;
+const poseNow = [];                   // 몸마다 [p(Vector3), q(Quaternion)] — 화면에 보이는 자세
+function clipPose(c, t) {
+  const n = Math.min(c.len - 1, Math.max(0, Math.round(t * META.fps)));
+  const base = (c.start + n) * NB * 7;
+  const cy = Math.cos(W.yaw), sy = Math.sin(W.yaw), qy = new THREE.Quaternion(0, 0, Math.sin(W.yaw / 2), Math.cos(W.yaw / 2));
+  const out = [];
+  for (let i = 0; i < NB; i++) {
+    const k = base + i * 7;
+    const x = DATA[k] / 1e4, y = DATA[k + 1] / 1e4, z = DATA[k + 2] / 1e4;
+    const q = new THREE.Quaternion(DATA[k + 4] / 32767, DATA[k + 5] / 32767, DATA[k + 6] / 32767, DATA[k + 3] / 32767).normalize();
+    out.push([new THREE.Vector3(W.x + cy * x - sy * y, W.y + sy * x + cy * y, z), qy.clone().multiply(q)]);
+  }
+  return out;
+}
+function start(name, cut) {
+  from = poseNow.length ? poseNow.map(([p, q]) => [p.clone(), q.clone()]) : null;
+  if (cut && poseNow.length) {          // 하던 동작을 끊고 바꿈 → 지금 몸통 자리 · 방향을 새 기준으로
+    const [tp, tq] = poseNow[META.torso];
+    const e = new THREE.Euler().setFromQuaternion(tq, 'ZYX');
+    W.x = tp.x; W.y = tp.y; W.yaw = e.z;
+  }
+  fadeLen = cut ? 0.4 : FADE;
+  fade = from ? fadeLen : 0;
+  cur = CL[name]; ct = (cur.lead || 0) / META.fps;
+  if (name === 'lie_down' || name === 'lie_idle') lying = true;
+  if (name === 'get_up') lying = true;
+  beatsFor(cur);
+  ui();
+}
+function finish() {
+  const [dx, dy, dyaw] = cur.end, c = Math.cos(W.yaw), s = Math.sin(W.yaw);
+  W.x += c * dx - s * dy; W.y += s * dx + c * dy; W.yaw += dyaw;
+  const was = cur.name;
+  if (was === 'get_up') lying = false;
+  if (queue) { const q = queue; queue = null; play(q, true); return; }
+  start(lying ? 'lie_idle' : 'idle');
+}
+function play(k, fromQueue) {
+  if (!cur) return;
+  const busy = !['idle', 'lie_idle'].includes(cur.name);
+  const left = cur.len / META.fps - ct;
+  const posture = ['lie_down', 'get_up'].includes(cur.name);       // 눕는 중 · 일어나는 중엔 끊지 않음
+  if (busy && !fromQueue && (posture || left < 0.6)) { queue = k; ui(); return; }
+  const cut = busy && !fromQueue;                                    // 하던 동작을 끊고 바로 바꿈
+  if (k === 'rest') { start(lying ? 'get_up' : 'lie_down', cut); return; }
+  if (lying) { queue = k; start('get_up'); return; }                 // 엎드려 있으면 먼저 일어나기
+  start(k, cut);
+}
+function step(dt) {
+  if (!cur) return;
+  ct += dt;
+  if (ct >= cur.len / META.fps) { finish(); }
+  let pose = clipPose(cur, ct);
+  if (fade > 0 && from) {
+    const u = 1 - fade / fadeLen, s = u * u * (3 - 2 * u);
+    pose = pose.map(([p, q], i) => [from[i][0].clone().lerp(p, s), from[i][1].clone().slerp(q, s)]);
+    fade -= dt;
+  }
+  for (let i = 0; i < NB; i++) {
+    poseNow[i] = pose[i];
+    const b = bodies[i + 1]; if (!b) continue;
+    b.position.copy(pose[i][0]); b.quaternion.copy(pose[i][1]);
+  }
+  const tp = pose[META.torso][0];
+  const d = new THREE.Vector3(tp.x - controls.target.x, tp.y - controls.target.y, 0).multiplyScalar(Math.min(1, dt * 3));
+  camera.position.add(d); controls.target.add(d);
+  floor.position.set(Math.round(tp.x), Math.round(tp.y), 0);
+  sun.position.set(tp.x + 1.0, tp.y - 0.8, tp.z + 2.0); sun.target.position.copy(tp);
+}
+
+// ---------------- 버튼
+const grid = document.getElementById('grid');
+ACTIONS.forEach(a => {
+  const b = document.createElement('button'); b.className = 'btn'; b.id = 'b_' + a.k;
+  b.innerHTML = `<span class="e">${a.e}</span><span class="t">${a.t}</span><span class="s">${a.s}</span>`;
+  b.onclick = () => { audioOn(false); play(a.k); };
+  grid.appendChild(b);
+});
+function ui() {
+  if (!cur) return;
+  const n = cur.name;
+  document.getElementById('nowTxt').innerHTML = `지금: <b>${LABEL[n] || n}</b>` + (queue ? ` · 다음: ${LABEL[queue === 'rest' ? (lying ? 'get_up' : 'lie_down') : queue] || queue}` : '');
+  document.getElementById('brainTxt').innerText = '두뇌: ' + (BRAIN[n] || '');
+  ACTIONS.forEach(a => {
+    const b = document.getElementById('b_' + a.k);
+    b.classList.toggle('on', a.k === n || (a.k === 'rest' && ['lie_down', 'lie_idle'].includes(n)));
+    b.classList.toggle('q', a.k === queue);
+  });
+  const r = document.getElementById('b_rest');
+  r.querySelector('.e').innerText = lying ? '🌅' : '😴';
+  r.querySelector('.t').innerText = lying ? '일어나기' : '쉬기';
+  r.querySelector('.s').innerText = lying ? '다시 서기' : '엎드리기';
+}
+
+// ---------------- 춤 음악: 토리 · 마이크로덕 춤 학습 영상 음악 "Funky Chunk" (117.45 BPM). 춤 두뇌도 같은 템포로 기록함
+let ac = null, sndOn = false, song = null, src = null, gainN = null;
+const sndBtn = document.getElementById('snd');
+async function audioOn(toggle) {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') ac.resume();
+  if (toggle) {
+    sndOn = !sndOn; sndBtn.innerText = sndOn ? '🔊 소리 끄기' : '🔈 소리 켜기';
+    if (sndOn && !song) { sndBtn.innerText = '🔊 음악 불러오는 중…'; song = await ac.decodeAudioData(await (await fetch('data/funky_chunk_117.mp3')).arrayBuffer()); sndBtn.innerText = '🔊 소리 끄기'; }
+    if (cur) beatsFor(cur);
+  }
+}
+sndBtn.onclick = () => audioOn(true);
+function stopSong() { if (src) { try { gainN.gain.setTargetAtTime(0, ac.currentTime, 0.08); src.stop(ac.currentTime + 0.4); } catch (e) {} src = null; } }
+function beatsFor(c) {
+  stopSong();
+  if (!sndOn || !ac || !song || !c.bpm) return;
+  const T = 120 / c.bpm, first = (c.beat0 || 0) + 0.25 * T;          // 무릎 바운스가 가장 깊은 때 = 박 (tori_dance_audio.py 와 같음)
+  const now = ac.currentTime, endIn = c.len / META.fps - ct - 0.3;
+  if (endIn <= 0.3) return;
+  src = ac.createBufferSource(); src.buffer = song; gainN = ac.createGain(); gainN.gain.value = 0.0;
+  src.connect(gainN).connect(ac.destination);
+  let when = now, off = ct - first;
+  if (off < 0) { when = now - off; off = 0; }
+  gainN.gain.setValueAtTime(0, now); gainN.gain.linearRampToValueAtTime(0.8, when + 0.05);
+  gainN.gain.setValueAtTime(0.8, now + Math.max(0.1, endIn - 1.2)); gainN.gain.linearRampToValueAtTime(0, now + endIn);
+  src.start(when, off % song.duration); src.stop(now + endIn + 0.1);
+}
+
+// ---------------- 시작
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  step(dt); controls.update(); renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+(async () => {
+  init3D();
+  await Promise.all([loadRobot(), loadClips()]);
+  document.getElementById('loading').remove();
+  start('idle');
+  requestAnimationFrame(loop);
+})();
+</script>
+<script src="../../assets/news.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "a3f45a1b14e94875b080cc8246551ce5"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
